@@ -78,7 +78,7 @@ export function sanitizeWeather(payload) {
       feelslike_c: asNumber(cur.feelslike_c),
       humidity: asNumber(cur.humidity),
       wind_kph: asNumber(cur.wind_kph),
-      wind_deg: asNumber(cur.wind_deg),
+      wind_deg: asNumber(cur.wind_degree ?? cur.wind_deg),
       wind_dir: asString(cur.wind_dir),
       uv: asNumber(cur.uv),
       is_day: asNumber(cur.is_day),

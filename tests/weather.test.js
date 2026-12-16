@@ -119,7 +119,7 @@ test('sanitizeWeather exposes wind bearing, compass direction and day flag when 
     location: { name: 'Mumbai' },
     current: {
       wind_kph: 14.4,
-      wind_deg: 247,
+      wind_degree: 247,
       wind_dir: 'WSW',
       is_day: 0,
       humidity: 72,
@@ -129,6 +129,11 @@ test('sanitizeWeather exposes wind bearing, compass direction and day flag when 
   })
   assert.equal(data.current.wind_deg, 247)
   assert.equal(data.current.wind_dir, 'WSW')
+  // WeatherAPI's field is `wind_degree`; the legacy alias remains supported.
+  assert.equal(
+    sanitizeWeather({ location: { name: 'X' }, current: { wind_deg: 90, condition: { code: 1000, text: 'Sunny' } } }).current.wind_deg,
+    90,
+  )
   assert.equal(data.current.is_day, 0)
   assert.equal(data.current.humidity, 72)
 })
