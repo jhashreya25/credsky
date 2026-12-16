@@ -78,7 +78,10 @@ export function sanitizeWeather(payload) {
       feelslike_c: asNumber(cur.feelslike_c),
       humidity: asNumber(cur.humidity),
       wind_kph: asNumber(cur.wind_kph),
+      wind_deg: asNumber(cur.wind_deg),
+      wind_dir: asString(cur.wind_dir),
       uv: asNumber(cur.uv),
+      is_day: asNumber(cur.is_day),
       precip_mm: asNumber(cur.precip_mm),
       last_updated: asString(cur.last_updated),
       condition: {
@@ -140,7 +143,7 @@ export async function fetchWeather(rawCity, apiKey) {
     clearTimeout(timer)
   }
 
-  let payload = null
+  let payload
   try {
     payload = await response.json()
   } catch {

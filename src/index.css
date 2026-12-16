@@ -2,9 +2,44 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ------------------------------------------------------------------ */
+/*  Animatable scene variables                                         */
+/* ------------------------------------------------------------------ */
+
+@property --sky-top {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #04060e;
+}
+@property --sky-mid {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #080d1c;
+}
+@property --sky-low {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #0f1730;
+}
+@property --glow-a {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(110, 120, 255, 0.1);
+}
+@property --glow-b {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(110, 120, 255, 0);
+}
+
+/* ------------------------------------------------------------------ */
+/*  Base                                                               */
+/* ------------------------------------------------------------------ */
+
 @layer base {
   :root {
     color-scheme: dark;
+    --celestial-op: 1;
   }
 
   html {
@@ -13,46 +48,711 @@
   }
 
   body {
-    @apply min-h-screen bg-ink font-sans text-white antialiased;
+    @apply min-h-screen bg-[#04060e] font-sans text-white antialiased;
     overflow-x: clip;
-    background-image:
-      radial-gradient(60rem 36rem at 88% -12%, rgba(124, 58, 237, 0.3), transparent 62%),
-      radial-gradient(46rem 30rem at -12% 8%, rgba(245, 197, 66, 0.13), transparent 60%),
-      radial-gradient(44rem 44rem at 50% 118%, rgba(168, 85, 247, 0.2), transparent 62%);
-    background-attachment: fixed;
   }
 
   ::selection {
-    background: rgba(245, 197, 66, 0.35);
+    background: rgba(245, 197, 66, 0.32);
     color: #fff;
   }
 
   :focus-visible {
-    outline: 2px solid #f9d76a;
-    outline-offset: 2px;
+    outline: 2px solid #f5c542;
+    outline-offset: 3px;
   }
 
-  button,
-  input {
-    font: inherit;
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
   }
 }
 
 @layer components {
-  .skeleton {
-    position: relative;
-    overflow: hidden;
-    border-radius: 0.75rem;
-    background-color: rgba(255, 255, 255, 0.06);
+  .eyebrow {
+    @apply font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-white/50;
   }
 
-  .skeleton::after {
+  .shimmer {
+    position: relative;
+    overflow: hidden;
+    background-color: rgba(255, 255, 255, 0.065);
+  }
+
+  .shimmer::after {
     content: '';
     position: absolute;
     inset: 0;
     transform: translateX(-100%);
-    background-image: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
-    animation: shimmer 1.6s infinite;
+    background-image: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.09), transparent);
+    animation: shimmer 1.9s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+
+  .reveal {
+    animation: rise 0.85s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+    animation-delay: var(--d, 0ms);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Atmosphere                                                         */
+/* ------------------------------------------------------------------ */
+
+.sky {
+  position: fixed;
+  inset: 0;
+  z-index: -10;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 50%, var(--sky-low) 100%);
+  transition:
+    --sky-top 1.5s ease,
+    --sky-mid 1.5s ease,
+    --sky-low 1.5s ease;
+}
+
+.sky__glow {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(58vw 52vw at 84% 2%, var(--glow-a), transparent 68%),
+    radial-gradient(48vw 42vw at 2% 98%, var(--glow-b), transparent 70%);
+  transition:
+    --glow-a 1.5s ease,
+    --glow-b 1.5s ease;
+}
+
+/* Scene palettes ---------------------------------------------------- */
+
+.sky[data-family='clear'][data-period='day'] {
+  --sky-top: #051630;
+  --sky-mid: #0d3b70;
+  --sky-low: #20619b;
+  --glow-a: rgba(255, 198, 126, 0.42);
+  --glow-b: rgba(118, 168, 255, 0.14);
+}
+.sky[data-family='clear'][data-period='night'] {
+  --sky-top: #02040c;
+  --sky-mid: #060d22;
+  --sky-low: #0d1738;
+  --glow-a: rgba(120, 140, 255, 0.16);
+  --glow-b: rgba(80, 110, 220, 0.08);
+}
+.sky[data-family='partly'][data-period='day'] {
+  --sky-top: #061a33;
+  --sky-mid: #0f355f;
+  --sky-low: #205482;
+  --glow-a: rgba(255, 193, 134, 0.3);
+  --glow-b: rgba(130, 180, 255, 0.1);
+}
+.sky[data-family='partly'][data-period='night'] {
+  --sky-top: #03060f;
+  --sky-mid: #081226;
+  --sky-low: #111d3c;
+  --glow-a: rgba(120, 140, 255, 0.14);
+  --glow-b: rgba(80, 110, 220, 0.06);
+}
+.sky[data-family='cloudy'][data-period='day'] {
+  --sky-top: #101720;
+  --sky-mid: #1d2a38;
+  --sky-low: #2f4157;
+  --glow-a: rgba(190, 210, 230, 0.14);
+  --glow-b: rgba(255, 255, 255, 0.04);
+}
+.sky[data-family='cloudy'][data-period='night'] {
+  --sky-top: #070a10;
+  --sky-mid: #101823;
+  --sky-low: #1b2735;
+  --glow-a: rgba(150, 170, 200, 0.1);
+  --glow-b: rgba(255, 255, 255, 0.03);
+}
+.sky[data-family='rain'][data-period='day'] {
+  --sky-top: #08141c;
+  --sky-mid: #102631;
+  --sky-low: #1c3b4a;
+  --glow-a: rgba(110, 170, 200, 0.14);
+  --glow-b: rgba(90, 130, 170, 0.06);
+}
+.sky[data-family='rain'][data-period='night'] {
+  --sky-top: #04090f;
+  --sky-mid: #0a161f;
+  --sky-low: #132633;
+  --glow-a: rgba(90, 140, 180, 0.12);
+  --glow-b: rgba(70, 100, 140, 0.05);
+}
+.sky[data-family='snow'][data-period='day'] {
+  --sky-top: #0e1a26;
+  --sky-mid: #1b2f43;
+  --sky-low: #314c65;
+  --glow-a: rgba(200, 226, 255, 0.2);
+  --glow-b: rgba(140, 170, 220, 0.08);
+}
+.sky[data-family='snow'][data-period='night'] {
+  --sky-top: #060c14;
+  --sky-mid: #0e1a28;
+  --sky-low: #182a3c;
+  --glow-a: rgba(170, 200, 240, 0.12);
+  --glow-b: rgba(120, 140, 200, 0.06);
+}
+.sky[data-family='mist'][data-period='day'] {
+  --sky-top: #15191f;
+  --sky-mid: #232b33;
+  --sky-low: #364049;
+  --glow-a: rgba(200, 212, 224, 0.12);
+  --glow-b: rgba(255, 255, 255, 0.05);
+}
+.sky[data-family='mist'][data-period='night'] {
+  --sky-top: #090b0f;
+  --sky-mid: #13181e;
+  --sky-low: #1f2730;
+  --glow-a: rgba(170, 184, 200, 0.09);
+  --glow-b: rgba(255, 255, 255, 0.03);
+}
+.sky[data-family='thunder'] {
+  --sky-top: #06040f;
+  --sky-mid: #131029;
+  --sky-low: #221b44;
+  --glow-a: rgba(150, 110, 255, 0.22);
+  --glow-b: rgba(90, 60, 180, 0.1);
+}
+.sky[data-family='neutral'] {
+  --sky-top: #04060e;
+  --sky-mid: #080d1c;
+  --sky-low: #0f1730;
+  --glow-a: rgba(110, 120, 255, 0.12);
+  --glow-b: rgba(80, 100, 220, 0.05);
+}
+
+/* Stars ------------------------------------------------------------- */
+
+.sky__stars {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1.8s ease;
+}
+.sky[data-period='night'] .sky__stars,
+.sky[data-family='neutral'] .sky__stars {
+  opacity: 1;
+}
+.sky[data-family='cloudy'] .sky__stars {
+  opacity: 0.35;
+}
+.sky[data-family='rain'] .sky__stars {
+  opacity: 0.12;
+}
+.sky[data-family='thunder'] .sky__stars {
+  opacity: 0.16;
+}
+.sky[data-family='snow'] .sky__stars {
+  opacity: 0.3;
+}
+.sky[data-family='mist'] .sky__stars {
+  opacity: 0.1;
+}
+
+.star {
+  position: absolute;
+  border-radius: 9999px;
+  background: #ffffff;
+  opacity: var(--min, 0.2);
+  animation: twinkle var(--dur, 4s) ease-in-out var(--delay, 0s) infinite alternate;
+  will-change: opacity;
+}
+
+/* Sun --------------------------------------------------------------- */
+
+.sky__sun {
+  position: absolute;
+  top: -22%;
+  right: -8%;
+  width: min(70vw, 720px);
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  opacity: 0;
+  background: radial-gradient(
+    circle,
+    rgba(255, 246, 224, 0.95) 0%,
+    rgba(255, 226, 172, 0.8) 3.2%,
+    rgba(255, 200, 132, 0.38) 11%,
+    rgba(255, 186, 116, 0.12) 28%,
+    transparent 56%
+  );
+  transition: opacity 1.8s ease;
+  animation: sun-breathe 16s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+.sky[data-period='day'][data-family='clear'] .sky__sun,
+.sky[data-period='day'][data-family='partly'] .sky__sun {
+  opacity: var(--celestial-op, 1);
+}
+
+/* Moon -------------------------------------------------------------- */
+
+.sky__moon {
+  position: absolute;
+  top: clamp(76px, 12vh, 128px);
+  right: clamp(-8px, 3vw, 64px);
+  width: clamp(96px, 11vw, 156px);
+  height: auto;
+  opacity: 0;
+  transition: opacity 1.8s ease;
+  filter: drop-shadow(0 0 26px rgba(246, 238, 219, 0.18));
+}
+.sky[data-period='night'][data-family='clear'] .sky__moon,
+.sky[data-period='night'][data-family='partly'] .sky__moon {
+  opacity: var(--celestial-op, 1);
+}
+
+/* Clouds ------------------------------------------------------------ */
+
+.sky__clouds {
+  position: absolute;
+  inset: 0;
+  color: rgba(226, 236, 248, 0.6);
+}
+.sky[data-family='cloudy'] .sky__clouds {
+  color: rgba(212, 224, 238, 0.5);
+}
+.sky[data-family='rain'] .sky__clouds {
+  color: rgba(186, 206, 226, 0.42);
+}
+.sky[data-family='thunder'] .sky__clouds {
+  color: rgba(168, 168, 222, 0.42);
+}
+.sky[data-family='snow'] .sky__clouds {
+  color: rgba(230, 238, 250, 0.6);
+}
+.sky[data-family='mist'] .sky__clouds {
+  color: rgba(218, 226, 236, 0.4);
+}
+.sky[data-family='clear'] .sky__clouds {
+  color: rgba(226, 236, 248, 0.55);
+}
+.sky[data-family='neutral'] .sky__clouds {
+  color: rgba(210, 220, 238, 0.4);
+}
+
+.sky__cloud {
+  position: absolute;
+  left: 110%;
+  animation: cloud-drift var(--dur, 180s) linear var(--delay, 0s) infinite;
+  will-change: transform;
+}
+.sky__cloud svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform: scaleX(var(--flip, 1));
+}
+
+/* Fog --------------------------------------------------------------- */
+
+.sky__fog {
+  position: absolute;
+  left: -15%;
+  width: 130%;
+  border-radius: 9999px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(220, 228, 238, 0.1) 28%,
+    rgba(224, 232, 242, 0.16) 55%,
+    transparent 100%
+  );
+  filter: blur(26px);
+  opacity: 0;
+  transition: opacity 1.8s ease;
+  animation: fog-sway 52s ease-in-out infinite alternate;
+  animation-duration: var(--dur, 52s);
+  animation-delay: var(--fdelay, 0s);
+}
+.sky__fog--a {
+  top: 26%;
+  height: 22vh;
+  --dur: 46s;
+}
+.sky__fog--b {
+  top: 46%;
+  left: -25%;
+  width: 150%;
+  height: 18vh;
+  --dur: 64s;
+  --fdelay: -14s;
+}
+.sky__fog--c {
+  top: 66%;
+  height: 16vh;
+  --dur: 54s;
+  --fdelay: -22s;
+}
+.sky[data-family='mist'] .sky__fog {
+  opacity: 1;
+}
+.sky[data-family='snow'] .sky__fog--c,
+.sky[data-family='rain'] .sky__fog--b {
+  opacity: 0.45;
+}
+
+/* Rain -------------------------------------------------------------- */
+
+.sky__rain,
+.sky__snow {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.rain-drop {
+  position: absolute;
+  top: -16vh;
+  border-radius: 9999px;
+  background: linear-gradient(
+    to bottom,
+    rgba(200, 225, 255, 0) 0%,
+    rgba(196, 224, 255, 0.9) 55%,
+    rgba(206, 230, 255, 0.25) 100%
+  );
+  animation: rain-fall var(--dur, 0.8s) linear var(--delay, 0s) infinite;
+  will-change: transform;
+}
+
+/* Snow -------------------------------------------------------------- */
+
+.snow-flake {
+  position: absolute;
+  top: -6vh;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.35);
+  animation: snow-fall var(--dur, 12s) linear var(--delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+/* Lightning --------------------------------------------------------- */
+
+.sky__flash {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(
+    52% 42% at 64% 12%,
+    rgba(204, 188, 255, 0.85),
+    rgba(140, 120, 240, 0.25) 45%,
+    transparent 75%
+  );
+  mix-blend-mode: screen;
+}
+.sky[data-family='thunder'] .sky__flash {
+  animation: lightning 12s linear infinite;
+}
+
+/* Scrim + grain ----------------------------------------------------- */
+
+.sky__scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(3, 6, 13, 0.34) 0%,
+    rgba(3, 6, 13, 0.1) 26%,
+    rgba(3, 6, 13, 0.3) 58%,
+    rgba(3, 6, 14, 0.68) 100%
+  );
+  box-shadow: inset 0 0 200px rgba(0, 0, 0, 0.42);
+}
+
+.sky__grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+}
+
+/* ------------------------------------------------------------------ */
+/*  Instruments                                                        */
+/* ------------------------------------------------------------------ */
+
+.compass-needle {
+  transition: transform 1.15s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.uv-marker {
+  transition: transform 1s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.uv-bar {
+  transition: opacity 0.5s ease;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Condition illustration                                             */
+/* ------------------------------------------------------------------ */
+
+.condition-art {
+  filter: drop-shadow(0 18px 32px rgba(2, 5, 12, 0.45));
+}
+.condition-art svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.art-float {
+  animation: floaty 7.5s ease-in-out infinite;
+}
+
+.art-spin {
+  transform-box: view-box;
+  transform-origin: 110px 110px;
+  animation: spin-slow 70s linear infinite;
+}
+
+.art-drop {
+  animation: drop-fall 1.55s cubic-bezier(0.45, 0.05, 0.75, 0.55) infinite;
+}
+
+.art-flake {
+  animation: flake-fall 4.4s ease-in-out infinite;
+}
+
+.art-twinkle {
+  animation: sparkle 3.8s ease-in-out infinite alternate;
+}
+
+.art-bolt {
+  animation: bolt-pulse 4.6s ease-in-out infinite;
+  filter: drop-shadow(0 0 10px rgba(245, 197, 66, 0.5));
+}
+
+.art-mist {
+  animation: mist-sway 7s ease-in-out infinite alternate;
+}
+.art-mist--slow {
+  animation-duration: 10.5s;
+  animation-direction: alternate-reverse;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Keyframes                                                          */
+/* ------------------------------------------------------------------ */
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes twinkle {
+  from {
+    opacity: var(--min, 0.15);
+  }
+  to {
+    opacity: var(--max, 0.9);
+  }
+}
+
+@keyframes sparkle {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sun-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.035);
+  }
+}
+
+@keyframes cloud-drift {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-155vw, 0, 0);
+  }
+}
+
+@keyframes fog-sway {
+  from {
+    transform: translate3d(-3%, 0, 0);
+  }
+  to {
+    transform: translate3d(3%, 0, 0);
+  }
+}
+
+@keyframes rain-fall {
+  from {
+    transform: translate3d(4vw, 0, 0) rotate(6deg);
+  }
+  to {
+    transform: translate3d(-5vw, 132vh, 0) rotate(6deg);
+  }
+}
+
+@keyframes snow-fall {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  8% {
+    opacity: var(--o, 0.8);
+  }
+  50% {
+    transform: translate3d(calc(var(--drift, 2vw) * 0.5), 56vh, 0);
+  }
+  92% {
+    opacity: var(--o, 0.8);
+  }
+  100% {
+    transform: translate3d(var(--drift, 2vw), 112vh, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes lightning {
+  0%,
+  88%,
+  100% {
+    opacity: 0;
+  }
+  89% {
+    opacity: 0.5;
+  }
+  90% {
+    opacity: 0.1;
+  }
+  91% {
+    opacity: 0.38;
+  }
+  92.5% {
+    opacity: 0.05;
+  }
+  93.5% {
+    opacity: 0.22;
+  }
+  95% {
+    opacity: 0;
+  }
+}
+
+@keyframes floaty {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes spin-slow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes drop-fall {
+  0% {
+    transform: translateY(-8px);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.95;
+  }
+  80% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+}
+
+@keyframes flake-fall {
+  0% {
+    transform: translateY(-5px);
+    opacity: 0.15;
+  }
+  25% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(16px);
+    opacity: 0.1;
+  }
+}
+
+@keyframes mist-sway {
+  from {
+    transform: translateX(-6px);
+  }
+  to {
+    transform: translateX(6px);
+  }
+}
+
+@keyframes bolt-pulse {
+  0%,
+  78%,
+  100% {
+    opacity: 1;
+  }
+  82% {
+    opacity: 0.35;
+  }
+  86% {
+    opacity: 1;
+  }
+  89% {
+    opacity: 0.55;
+  }
+  92% {
+    opacity: 1;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Small screens & reduced motion                                     */
+/* ------------------------------------------------------------------ */
+
+@media (max-width: 640px) {
+  :root {
+    --celestial-op: 0.62;
+  }
+  .sky__sun {
+    top: -14%;
+    right: -24%;
+    width: 86vw;
+  }
+  .sky__moon {
+    top: 72px;
+    right: -10px;
+    width: 102px;
   }
 }
 
@@ -66,7 +766,27 @@
     scroll-behavior: auto !important;
   }
 
-  .skeleton::after {
+  .reveal {
+    animation: none !important;
+  }
+
+  .shimmer::after {
     display: none;
+  }
+
+  .sky__rain,
+  .sky__snow {
+    display: none;
+  }
+
+  .sky__cloud {
+    left: var(--rest, 30%);
+    animation: none !important;
+    transform: none !important;
+  }
+
+  .sky[data-family='thunder'] .sky__flash {
+    animation: none !important;
+    opacity: 0 !important;
   }
 }

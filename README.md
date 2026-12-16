@@ -10,17 +10,19 @@ SkyCred is a responsive weather & lifestyle web app that turns live WeatherAPI.c
 
 ---
 
-## Features (MVP)
+## Features
 
 - Automatic live weather for **Mumbai, India** on launch (no hardcoded values)
-- Global **city search** (Search button or Enter key, case-insensitive, whitespace-trimmed, empty input blocked)
-- **Popular city chips**: Mumbai, Delhi, Bengaluru, Hyderabad, Chennai, Kolkata, Pune, Ahmedabad, New York, London — selected chip gets a distinct gold highlight
+- **Cinematic atmosphere** that shifts with the live reading: day/night palette, sun or moon, drifting clouds, rain, snow, river fog and distant lightning for storms, with a calm neutral scene before data arrives
+- **Temperature-led hero** with a custom hand-built SVG illustration for each condition family
+- **Custom instruments** for the three key readings: a humidity arc gauge, a wind compass needle and a UV exposure scale, all animated with smooth count-ups
+- **Global city search** (Search button or Enter key, case-insensitive, whitespace-trimmed, empty input blocked)
+- **Popular city chips**: Mumbai, Delhi, Bengaluru, Hyderabad, Chennai, Kolkata, Pune, Ahmedabad, New York, London — the current city gets a gold highlight and checkmark
 - **Location details**: city, region, country and local date/time from the API response
-- Current temperature (°C, supports negatives), condition text + icon (with fallback), feels-like temperature
-- **Weather indicators**: humidity, wind speed (kph), UV index — missing values shown as "Data unavailable", never as zero
-- **Smart Weather Status**: creative status label + recommendation, recalculated on every data change, hazards take precedence, multiple warnings can display together
-- **Loading skeleton**, timeout handling, error messages, retry option
-- **Race-safe**: rapidly searching multiple cities shows only the latest requested city; duplicate in-flight requests are prevented
+- Current temperature (°C, supports negatives), condition text, feels-like temperature, last-updated time
+- **Smart Weather Status**: editorial verdict block with recommendation, recalculated on every data change; hazards take precedence and multiple warnings display together
+- **Designed loading skeleton**, timeout handling, error panel, retry option, and honest empty states for missing readings ("Data unavailable", never zero)
+- **Race-safe**: rapidly searching multiple cities shows only the latest requested city; duplicate in-flight requests are prevented; stale city data is cleared as soon as a new request starts
 - **Secure**: WeatherAPI key lives only in server-side environment variables (`WEATHER_API_KEY`) behind `/api/weather`; never shipped to the browser
 - **Analytics events** via GA4 / `dataLayer` (optional, no personal data or credentials)
 - Responsive from 320px up, keyboard accessible, reduced-motion aware
@@ -31,10 +33,13 @@ SkyCred is a responsive weather & lifestyle web app that turns live WeatherAPI.c
 |---|---|
 | Frontend | React 19 + Vite |
 | Styling | Tailwind CSS 3 |
+| Icons | [Lucide](https://lucide.dev/) (`lucide-react`) + custom SVG instruments & illustrations |
+| Motion | CSS keyframes, Web Animations via `requestAnimationFrame`, `prefers-reduced-motion` support |
 | Backend | Vercel Serverless Function (`api/weather.js`) |
 | Weather data | [WeatherAPI.com](https://www.weatherapi.com/) `/v1/current.json` |
 | Hosting | Vercel |
 | Analytics | Google Analytics 4 (optional) |
+| Quality | Node test runner, ESLint 10 (flat config) |
 
 ## Project structure
 
@@ -45,18 +50,35 @@ credsky/
 ├── server/
 │   └── weather.js          # Server-side WeatherAPI client, validation, error mapping
 ├── src/
-│   ├── components/         # Header, SearchBar, PopularCities, WeatherCard, StatusCard,
-│   │                       # Indicators, WeatherSkeleton, ErrorState, icons
+│   ├── components/
+│   │   ├── TopBar.jsx          # Wordmark, local clock and request-phase indicator
+│   │   ├── SearchBar.jsx       # City search with inline validation
+│   │   ├── CityChips.jsx       # Popular cities with active highlight
+│   │   ├── SkyScene.jsx        # Dynamic sky: palette, sun/moon, stars, clouds, rain, snow, fog, lightning
+│   │   ├── WeatherStage.jsx    # Live reading layout: hero, status, instruments
+│   │   ├── ConditionArt.jsx    # Hand-built SVG condition illustrations
+│   │   ├── Verdict.jsx         # Sky status + additional advisories
+│   │   ├── InstrumentConsole.jsx # Humidity, wind and UV readings
+│   │   ├── HumidityGauge.jsx   # Custom arc gauge
+│   │   ├── WindCompass.jsx     # Custom compass needle
+│   │   ├── UvScale.jsx         # WHO UV exposure bands
+│   │   ├── WeatherSkeleton.jsx # Shimmer loading state
+│   │   ├── ErrorPanel.jsx      # Error state + retry
+│   │   └── StatusIcon.jsx      # Status → Lucide icon map
 │   ├── lib/
-│   │   ├── api.js          # Browser → /api/weather client
-│   │   ├── analytics.js    # GA4 / dataLayer event tracking
-│   │   ├── format.js       # Display formatters (temp, wind, local time, …)
-│   │   └── weatherStatus.js# Smart Weather Status rules (documented, unit-tested)
-│   ├── App.jsx             # Dashboard state, request orchestration, race handling
+│   │   ├── api.js              # Browser → /api/weather client
+│   │   ├── analytics.js        # GA4 / dataLayer event tracking
+│   │   ├── cities.js           # Default + popular city list
+│   │   ├── format.js           # Display formatters (temp, wind, compass, UV, local time)
+│   │   ├── hooks.js            # Reduced-motion hook + count-up animation
+│   │   ├── skyScene.js         # Condition → scene family/period mapping
+│   │   └── weatherStatus.js    # Smart Weather Status rules (documented, unit-tested)
+│   ├── App.jsx                 # Dashboard state, request orchestration, race handling
 │   ├── main.jsx
-│   └── index.css
-├── tests/weather.test.js   # Node test runner: status rules, formatters, sanitizer
-├── vite.config.js          # Also mounts /api/weather in `vite dev`
+│   └── index.css               # Atmosphere, instruments, keyframes, reduced-motion rules
+├── tests/weather.test.js       # Node test runner: status rules, formatters, scenes, sanitizer
+├── eslint.config.js            # ESLint flat config
+├── vite.config.js              # Also mounts /api/weather in `vite dev`
 ├── vercel.json             # Build + security headers
 ├── .env.example            # Placeholder environment variables
 └── .gitignore              # Excludes .env*, node_modules, dist, .vercel
@@ -98,7 +120,8 @@ Open <http://localhost:5173>. During `vite dev`, the same `server/weather.js` lo
 ### 5. Test & build
 
 ```bash
-npm test          # unit tests for status rules, formatters, sanitizer
+npm run lint      # ESLint (flat config)
+npm test          # 14 unit tests: status rules, formatters, scene mapping, sanitizer
 npm run build     # production build → dist/
 npm run preview   # preview the production build (API needs `vercel dev`)
 ```
@@ -123,7 +146,10 @@ Success (`200`):
     "feelslike_c": 22.4,
     "humidity": 68,
     "wind_kph": 9.4,
+    "wind_deg": 247,
+    "wind_dir": "WSW",
     "uv": 0,
+    "is_day": 0,
     "precip_mm": 0,
     "last_updated": "2026-12-17 02:15",
     "condition": { "text": "Clear", "code": 1000, "icon": "https://cdn.weatherapi.com/weather/64x64/night/113.png" }
@@ -185,7 +211,7 @@ Source of truth: [`src/lib/weatherStatus.js`](src/lib/weatherStatus.js).
 
 **Automatic deployment:** choose one of these two options:
 - **Recommended:** connect the repository in the Vercel dashboard (**Project → Settings → Git → Connect Git Repository**, GitHub). Every push to `main` then triggers a production deployment automatically, including schema validation in the Vercel build.
-- Or commit the ready-made workflow at `.github/workflows/deploy.yml` (already present in the working tree) using a token that has `workflow` permission, and add a `VERCEL_TOKEN` repository secret. Every push to `main` then runs tests, builds and deploys with the Vercel CLI.
+- Or add a workflow file using a token that has `workflow` permission plus a `VERCEL_TOKEN` repository secret. Every push to `main` then runs tests, builds and deploys with the Vercel CLI.
 
 Or from the CLI:
 

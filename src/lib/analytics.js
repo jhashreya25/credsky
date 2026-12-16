@@ -22,7 +22,6 @@ export function initAnalytics() {
   window.dataLayer = window.dataLayer || []
   window.gtag = function gtag() {
     // gtag.js expects the Arguments object.
-    // eslint-disable-next-line prefer-rest-params
     window.dataLayer.push(arguments)
   }
   window.gtag('js', new Date())
@@ -54,7 +53,6 @@ export function track(event, properties = {}) {
   }
 
   if (import.meta.env.DEV) {
-    // eslint-disable-next-line no-console
     console.debug('[analytics]', event, payload)
   }
 }

@@ -1,43 +1,51 @@
-import { PinIcon, SearchIcon, Spinner } from './icons.jsx'
+import { Search, ArrowRight, LoaderCircle } from 'lucide-react'
 
-export default function SearchBar({ value, onChange, onSubmit, loading, validation, loadingCity }) {
+export default function SearchBar({ value, onChange, onSubmit, loading, validation }) {
   return (
-    <form onSubmit={onSubmit} noValidate className="w-full">
+    <form onSubmit={onSubmit} noValidate role="search" className="w-full">
       <label htmlFor="city-search" className="sr-only">
         Search weather by city
       </label>
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <div className="relative min-w-0 flex-1">
-          <PinIcon className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-white/35" />
-          <input
-            id="city-search"
-            name="city"
-            type="text"
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            placeholder="Enter a city name (e.g. London)"
-            autoComplete="off"
-            autoCapitalize="words"
-            spellCheck="false"
-            enterKeyHint="search"
-            maxLength={100}
-            aria-invalid={validation ? 'true' : undefined}
-            aria-describedby={validation ? 'search-validation' : undefined}
-            className="h-14 w-full rounded-2xl border border-white/10 bg-white/[0.05] pl-12 pr-4 text-[15px] font-medium text-white placeholder:text-white/35 outline-none transition focus:border-gold-400/70 focus:bg-white/[0.07] focus:ring-4 focus:ring-gold-400/10"
-          />
-        </div>
+
+      <div
+        className={[
+          'flex items-center gap-2 rounded-2xl border bg-[#050810]/45 p-1.5 pl-4 transition-colors duration-300 sm:pl-5',
+          validation ? 'border-amber-300/60' : 'border-white/[0.15] focus-within:border-gold-400/70',
+        ].join(' ')}
+      >
+        <Search className="h-[18px] w-[18px] shrink-0 text-white/40" strokeWidth={1.75} aria-hidden="true" />
+        <input
+          id="city-search"
+          name="city"
+          type="text"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          placeholder="Search any city…"
+          autoComplete="off"
+          autoCapitalize="words"
+          spellCheck="false"
+          enterKeyHint="search"
+          maxLength={100}
+          aria-invalid={validation ? 'true' : undefined}
+          aria-describedby={validation ? 'search-validation' : undefined}
+          className="h-11 min-w-0 flex-1 bg-transparent text-[15px] font-normal text-white placeholder:text-white/35 focus:outline-none"
+        />
 
         <button
           type="submit"
-          className="inline-flex h-14 shrink-0 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-gold-300 to-gold-500 px-7 text-[15px] font-extrabold text-ink shadow-glow transition hover:brightness-105 active:scale-[0.99]"
+          className="inline-flex h-11 shrink-0 items-center gap-2 rounded-xl bg-gold-400 px-4 text-sm font-semibold text-ink transition-colors duration-200 hover:bg-gold-300 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-200 focus-visible:ring-offset-2 focus-visible:ring-offset-[#060a14] sm:px-5"
         >
-          {loading ? <Spinner className="h-5 w-5 animate-spin" /> : <SearchIcon className="h-5 w-5" />}
-          {loading ? 'Searching…' : 'Search'}
+          {loading ? (
+            <LoaderCircle className="h-4 w-4 animate-spin" strokeWidth={2} aria-hidden="true" />
+          ) : (
+            <ArrowRight className="hidden h-4 w-4 sm:block" strokeWidth={2} aria-hidden="true" />
+          )}
+          <span>{loading ? 'Reading' : 'Search'}</span>
         </button>
       </div>
 
       {validation ? (
-        <p id="search-validation" role="alert" className="mt-2 pl-1 text-sm font-medium text-amber-300">
+        <p id="search-validation" role="alert" className="mt-2.5 pl-1 text-[13px] font-medium text-amber-200">
           {validation}
         </p>
       ) : null}

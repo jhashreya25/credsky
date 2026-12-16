@@ -25,7 +25,7 @@ export async function requestWeather(city, { signal } = {}) {
     throw new ClientWeatherError('network', 'Unable to connect. Please check your internet connection.')
   }
 
-  let body = null
+  let body
   try {
     body = await response.json()
   } catch {

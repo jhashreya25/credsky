@@ -1,29 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import Header from './components/Header.jsx'
+import TopBar from './components/TopBar.jsx'
 import SearchBar from './components/SearchBar.jsx'
-import PopularCities from './components/PopularCities.jsx'
+import CityChips from './components/CityChips.jsx'
+import SkyScene from './components/SkyScene.jsx'
+import WeatherStage from './components/WeatherStage.jsx'
 import WeatherSkeleton from './components/WeatherSkeleton.jsx'
-import WeatherCard from './components/WeatherCard.jsx'
-import ErrorState from './components/ErrorState.jsx'
+import ErrorPanel from './components/ErrorPanel.jsx'
 import { ClientWeatherError, requestWeather } from './lib/api.js'
 import { track } from './lib/analytics.js'
 import { getWeatherStatus } from './lib/weatherStatus.js'
-
-export const DEFAULT_CITY = 'Mumbai'
-export const POPULAR_CITIES = [
-  'Mumbai',
-  'Delhi',
-  'Bengaluru',
-  'Hyderabad',
-  'Chennai',
-  'Kolkata',
-  'Pune',
-  'Ahmedabad',
-  'New York',
-  'London',
-]
+import { NEUTRAL_SCENE, getSkyScene } from './lib/skyScene.js'
+import { formatClock, formatTemp } from './lib/format.js'
+import { DEFAULT_CITY, POPULAR_CITIES } from './lib/cities.js'
 
 const REQUEST_TIMEOUT_MS = 12000
+const DEFAULT_TITLE = 'SkyCred — Check the sky’s credit score before you step out.'
+
+function popularMatchFor(city) {
+  const normalized = city.trim().toLowerCase()
+  return POPULAR_CITIES.find((candidate) => candidate.toLowerCase() === normalized) || null
+}
 
 function normalizeInput(value) {
   return value.replace(/\s+/g, ' ').trim()
@@ -68,6 +64,9 @@ export default function App() {
 
     setLoadingCity(city)
     setRequestedCity(city)
+    // Drop stale content immediately so the header and chips never describe a previous city.
+    setWeather(null)
+    setActiveCity(popularMatchFor(city))
     setPhase('loading')
     setError(null)
 
@@ -88,9 +87,7 @@ export default function App() {
       const status = getWeatherStatus(data)
       const resolvedName = data.location.name || city
       const matchedPopular =
-        POPULAR_CITIES.find((c) => c.toLowerCase() === resolvedName.toLowerCase()) ||
-        POPULAR_CITIES.find((c) => c.toLowerCase() === city.toLowerCase()) ||
-        null
+        popularMatchFor(resolvedName) || popularMatchFor(city) || null
 
       setWeather(data)
       setActiveCity(matchedPopular)
@@ -125,6 +122,8 @@ export default function App() {
           : new ClientWeatherError('server_error', 'Unable to retrieve weather data at the moment.')
 
       setError({ code: failure.code, message: failure.message })
+      setWeather(null)
+      setActiveCity(null)
       setPhase('error')
       // Note: the previously loaded weather is intentionally not shown as current.
 
@@ -157,12 +156,23 @@ export default function App() {
 
   useEffect(() => () => abortRef.current?.abort(), [])
 
+  // Keep the browser tab title in sync with the live reading.
+  useEffect(() => {
+    if (weather?.location?.name && weather?.current) {
+      const reading = formatTemp(weather.current.temp_c)
+      document.title = `${weather.location.name}${reading ? ` · ${reading}` : ''} — SkyCred`
+    } else if (phase === 'error') {
+      document.title = 'Weather unavailable — SkyCred'
+    } else {
+      document.title = DEFAULT_TITLE
+    }
+  }, [weather, phase])
+
   function handleSubmit(event) {
     event.preventDefault()
     const city = normalizeInput(input)
     if (!city) {
       setValidation('Please enter a city name.')
-      setError(null)
       return
     }
     setInput(city)
@@ -182,58 +192,69 @@ export default function App() {
     runSearch(requestedCity, lastMethodRef.current || 'manual')
   }
 
+  const scene = weather ? getSkyScene(weather) : NEUTRAL_SCENE
   const status = weather ? getWeatherStatus(weather) : null
+  const clock = weather?.location?.localtime ? formatClock(weather.location.localtime) : null
+  const locationLine = weather?.location?.name && clock ? `${weather.location.name} · ${clock} local` : null
 
   return (
-    <div className="relative mx-auto flex min-h-screen w-full max-w-3xl flex-col px-4 pb-10 sm:px-6 lg:max-w-4xl lg:px-8">
-      <Header />
+    <div className="relative min-h-screen text-white">
+      <SkyScene scene={scene} />
 
-      <main className="flex-1">
-        <section aria-labelledby="hero-heading" className="pt-2 sm:pt-3">
-          <h1
-            id="hero-heading"
-            className="max-w-2xl text-[32px] font-extrabold leading-[1.08] tracking-tight text-white sm:text-5xl lg:text-[56px]"
-          >
-            Check the sky&rsquo;s{' '}
-            <span className="bg-gradient-to-r from-gold-200 via-gold-400 to-violet-400 bg-clip-text text-transparent">
-              credit score
-            </span>{' '}
-            before you step out.
-          </h1>
-          <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/55 sm:text-base">
-            Live conditions for any city, translated into a simple sky status and straight-to-the-point advice.
-          </p>
-        </section>
+      <div className="relative mx-auto flex min-h-screen w-full max-w-[1180px] flex-col px-5 sm:px-8 lg:px-10">
+        <TopBar phase={phase} locationLine={locationLine} />
 
-        <div className="mt-7">
-          <SearchBar
-            value={input}
-            onChange={(value) => {
-              setInput(value)
-              if (validation) setValidation('')
-            }}
-            onSubmit={handleSubmit}
-            loading={phase === 'loading'}
-            validation={validation}
-            loadingCity={loadingCity}
-          />
-        </div>
+        <main className="flex-1 pb-8">
+          <section aria-labelledby="hero-heading" className="reveal pt-5 sm:pt-9 lg:pt-7" style={{ '--d': '0ms' }}>
+            <h1
+              id="hero-heading"
+              className="max-w-[22ch] font-display text-[2.55rem] leading-[1.03] tracking-[-0.015em] text-white sm:text-[3.6rem] lg:text-[4.05rem]"
+            >
+              Check the sky&rsquo;s <em className="italic text-gold-300">credit score</em> before you step out.
+            </h1>
+            <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-white/60 sm:mt-5 sm:text-base">
+              Live conditions, a candid sky verdict and what to wear, carry or skip — wherever you are.
+            </p>
 
-        <PopularCities cities={POPULAR_CITIES} activeCity={activeCity} onSelect={handlePopularSelect} />
+            <div className="mt-7 max-w-2xl sm:mt-8 lg:mt-7">
+              <SearchBar
+                value={input}
+                onChange={(value) => {
+                  setInput(value)
+                  if (validation) setValidation('')
+                }}
+                onSubmit={handleSubmit}
+                loading={phase === 'loading'}
+                validation={validation}
+              />
+            </div>
 
-        <div className="mt-8" aria-live="polite">
-          {phase === 'loading' ? <WeatherSkeleton city={loadingCity} /> : null}
-          {phase === 'error' && error ? (
-            <ErrorState error={error} city={requestedCity} onRetry={handleRetry} />
-          ) : null}
-          {phase === 'success' && weather && status ? <WeatherCard weather={weather} status={status} /> : null}
-        </div>
-      </main>
+            <CityChips cities={POPULAR_CITIES} activeCity={activeCity} onSelect={handlePopularSelect} />
+          </section>
 
-      <footer className="mt-10 space-y-1 text-center text-xs leading-relaxed text-white/35">
-        <p>Live weather data from WeatherAPI.com · Refreshed on every check.</p>
-        <p>SkyCred provides informational guidance only, not official safety or emergency alerts.</p>
-      </footer>
+          <div className="mt-10 sm:mt-12 lg:mt-10" aria-live="polite">
+            {phase === 'loading' ? <WeatherSkeleton city={loadingCity} /> : null}
+
+            {phase === 'error' && error ? (
+              <ErrorPanel error={error} city={requestedCity} onRetry={handleRetry} />
+            ) : null}
+
+            {phase === 'success' && weather && status ? (
+              <WeatherStage
+                key={`${weather.location.name}-${weather.current.last_updated ?? ''}`}
+                weather={weather}
+                status={status}
+                scene={scene}
+              />
+            ) : null}
+          </div>
+        </main>
+
+        <footer className="flex flex-col gap-1 border-t border-white/[0.08] py-6 text-[12px] leading-relaxed text-white/50 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+          <p>Live data from WeatherAPI.com · Refreshed on every check.</p>
+          <p>Informational guidance only — not official safety or emergency alerts.</p>
+        </footer>
+      </div>
     </div>
   )
 }

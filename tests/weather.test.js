@@ -1,7 +1,19 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { getWeatherStatus, STATUS } from '../src/lib/weatherStatus.js'
-import { formatLocalTime, formatTemp, formatWind, formatHumidity, formatUv } from '../src/lib/format.js'
+import {
+  formatLocalTime,
+  formatTemp,
+  formatWind,
+  formatHumidity,
+  formatUv,
+  formatWindWord,
+  formatWindDirection,
+  formatClock,
+  formatShortTime,
+  getUvBand,
+} from '../src/lib/format.js'
+import { getSkyScene, getConditionArt, NEUTRAL_SCENE } from '../src/lib/skyScene.js'
 import { sanitizeWeather, normalizeCity, WeatherError } from '../server/weather.js'
 
 function weather({ feelslike_c = 20, wind_kph = 10, uv = 2, code = 1000, text = 'Sunny', humidity = 50 } = {}) {
@@ -96,5 +108,85 @@ test('sanitizeWeather maps fields and keeps missing values as null (not 0)', () 
   assert.equal(data.current.humidity, null)
   assert.equal(data.current.uv, 0)
   assert.equal(data.current.condition.icon, 'https://cdn.weatherapi.com/weather/64x64/day/116.png')
+  assert.equal(data.current.wind_deg, null)
+  assert.equal(data.current.wind_dir, null)
+  assert.equal(data.current.is_day, null)
   assert.throws(() => sanitizeWeather({ location: {}, current: {} }), WeatherError)
+})
+
+test('sanitizeWeather exposes wind bearing, compass direction and day flag when present', () => {
+  const data = sanitizeWeather({
+    location: { name: 'Mumbai' },
+    current: {
+      wind_kph: 14.4,
+      wind_deg: 247,
+      wind_dir: 'WSW',
+      is_day: 0,
+      humidity: 72,
+      uv: 0,
+      condition: { text: 'Clear', code: 1000, icon: '//cdn.weatherapi.com/weather/64x64/night/113.png' },
+    },
+  })
+  assert.equal(data.current.wind_deg, 247)
+  assert.equal(data.current.wind_dir, 'WSW')
+  assert.equal(data.current.is_day, 0)
+  assert.equal(data.current.humidity, 72)
+})
+
+test('instrument formatters cover wind, UV bands and local clock', () => {
+  assert.equal(formatWindWord(0), 'Calm')
+  assert.equal(formatWindWord(8.3), 'Light breeze')
+  assert.equal(formatWindWord(45), 'Strong breeze')
+  assert.equal(formatWindWord(null), null)
+  assert.equal(formatWindDirection(0), 'N')
+  assert.equal(formatWindDirection(247, 'WSW'), 'WSW')
+  assert.equal(formatWindDirection(90, null), 'E')
+  assert.equal(formatWindDirection(null, null), null)
+  assert.equal(formatClock('2026-12-17 02:31'), '02:31')
+  assert.equal(formatClock(null), null)
+  assert.equal(formatShortTime('2026-12-17 02:15'), '17 Dec, 02:15')
+  assert.equal(formatShortTime('bad'), null)
+  assert.equal(getUvBand(0).id, 'low')
+  assert.equal(getUvBand(3).id, 'moderate')
+  assert.equal(getUvBand(6).id, 'high')
+  assert.equal(getUvBand(8).id, 'very-high')
+  assert.equal(getUvBand(11).id, 'extreme')
+  assert.equal(getUvBand(14).id, 'extreme')
+  assert.equal(getUvBand(null), null)
+})
+
+test('sky scene maps WeatherAPI conditions to atmosphere families and periods', () => {
+  const base = (code, text, is_day = 1) => ({ current: { is_day, condition: { code, text } } })
+
+  assert.deepEqual(getSkyScene(base(1000, 'Sunny')), {
+    key: 'clear-day',
+    family: 'clear',
+    period: 'day',
+    rainCount: 0,
+    snowCount: 0,
+    cloudCount: 1,
+    heavy: false,
+  })
+  assert.equal(getSkyScene(base(1000, 'Clear', 0)).key, 'clear-night')
+  assert.equal(getSkyScene(base(1003, 'Partly cloudy')).family, 'partly')
+  assert.equal(getSkyScene(base(1009, 'Overcast')).family, 'cloudy')
+  assert.equal(getSkyScene(base(1006, 'Cloudy')).family, 'cloudy')
+  assert.equal(getSkyScene(base(1183, 'Light rain')).family, 'rain')
+  assert.equal(getSkyScene(base(1276, 'Thunder')).family, 'thunder')
+  assert.equal(getSkyScene(base(1213, 'Patchy snow')).family, 'snow')
+  assert.equal(getSkyScene(base(1135, 'Mist')).family, 'mist')
+  assert.equal(getSkyScene(base(9999, 'Patchy rain nearby')).family, 'rain')
+  assert.equal(getSkyScene(base(9999, 'Blizzard')).family, 'snow')
+  assert.equal(getSkyScene({ current: { is_day: 1, condition: { code: null, text: null } } }), NEUTRAL_SCENE)
+  assert.equal(getSkyScene({ current: { is_day: 1 } }), NEUTRAL_SCENE)
+  assert.equal(getSkyScene(null), NEUTRAL_SCENE)
+})
+
+test('condition art maps scene families to illustration variants', () => {
+  assert.equal(getConditionArt(getSkyScene({ current: { is_day: 1, condition: { code: 1000, text: 'Sunny' } } })), 'clear-day')
+  assert.equal(getConditionArt(getSkyScene({ current: { is_day: 0, condition: { code: 1000, text: 'Clear' } } })), 'clear-night')
+  assert.equal(getConditionArt(getSkyScene({ current: { is_day: 1, condition: { code: 1003, text: 'Partly cloudy' } } })), 'partly-day')
+  assert.equal(getConditionArt(getSkyScene({ current: { is_day: 0, condition: { code: 1003, text: 'Partly cloudy' } } })), 'partly-night')
+  assert.equal(getConditionArt(getSkyScene({ current: { is_day: 0, condition: { code: 1276, text: 'Thunder' } } })), 'thunder')
+  assert.equal(getConditionArt(NEUTRAL_SCENE), 'cloudy')
 })
