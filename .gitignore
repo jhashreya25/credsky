@@ -32,3 +32,6 @@ Thumbs.db
 
 # Logs / local notes
 *.log
+.vercel
+.env*
+!.env.example

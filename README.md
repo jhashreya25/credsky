@@ -4,7 +4,9 @@
 
 SkyCred is a responsive weather & lifestyle web app that turns live WeatherAPI.com data into a creative **sky status** with practical, actionable advice. Open the app and Mumbai's current weather loads automatically; search any city or tap a popular city chip to check the sky somewhere else.
 
-**Live app:** see the Vercel deployment URL in the repository's deployment / latest release notes.
+**Live app:** https://credsky-xi.vercel.app
+
+**Repository:** https://github.com/jhashreya25/credsky
 
 ---
 
@@ -179,7 +181,11 @@ Source of truth: [`src/lib/weatherStatus.js`](src/lib/weatherStatus.js).
 2. In **Project Settings → Environment Variables**, add `WEATHER_API_KEY` (Production, Preview, Development).
 3. Optionally add `VITE_GA_MEASUREMENT_ID`.
 4. Deploy. Vercel auto-detects Vite, builds `dist/`, and deploys `api/weather.js` as a serverless function.
-5. Pushes to `main` automatically trigger production deployments.
+5. Once the GitHub integration is connected, pushes to `main` automatically trigger production deployments (see the workflow alternative above).
+
+**Automatic deployment:** choose one of these two options:
+- **Recommended:** connect the repository in the Vercel dashboard (**Project → Settings → Git → Connect Git Repository**, GitHub). Every push to `main` then triggers a production deployment automatically, including schema validation in the Vercel build.
+- Or commit the ready-made workflow at `.github/workflows/deploy.yml` (already present in the working tree) using a token that has `workflow` permission, and add a `VERCEL_TOKEN` repository secret. Every push to `main` then runs tests, builds and deploys with the Vercel CLI.
 
 Or from the CLI:
 
